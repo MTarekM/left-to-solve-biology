@@ -1,7 +1,9 @@
-# A candidate Lyapunov function for δ = 0 (numerical evidence, not yet a proof)
+# A natural Lyapunov candidate for δ = 0, and why it is NOT universal (counterexamples included)
 
-**Problem:** `ross-macdonald-waning-immunity-global-stability`. **Status:** a conjecture with strong numerical support,
-offered to help whoever proves the positive direction. It is not a proof.
+**Problem:** `ross-macdonald-waning-immunity-global-stability`. **Status:** negative/partial. The candidate below
+satisfies V̇ ≤ 0 on large random samples, but an adversarial search found genuine counterexamples, verified at 60 digits.
+So it is **not** a Lyapunov function for all parameters. The model still converges in those cases, so global stability
+itself remains plausible. This note is meant to save others from following the same path.
 
 ## Setting
 Take δ = 0. Then N = S_h + I_h + R_h satisfies N' = Λ_h − μ_h N and M = S_v + I_v satisfies M' = Λ_v − μ_v M,
@@ -25,11 +27,24 @@ With s = S − S*, s_v = S_v − S_v*, r = R − R*, a = β_v I_v* S*:
 Every term is ≤ 0 except the cross term r₂ (I+R) r s/(S N). Proving V̇ ≤ 0 therefore means showing that this
 cross term is dominated by the others.
 
-## Evidence
+## Counterexample (adversarial search)
+After nondimensionalising (time in units of 1/(μ_h+r₁), I* = I_v* = 1), V̇/a depends only on ε = μ_h/(μ_h+r₁),
+ω = r₂/(μ_h+r₁), σ = S*/I*, τ = S_v*/I_v* and the state ratios u = S/S*, y = R/R*, v = S_v/S_v*. Differential evolution,
+minimising −V̇ divided by the sum of its nonpositive parts, found points with **V̇ > 0**. With all parameters restricted
+to [10⁻², 10²], one example is
+
+    ε ≈ 0.00985, ω ≈ 100.5, σ ≈ 0.0229, τ ≈ 100.5, at u ≈ 0.125, y ≈ 5e-14 (R ≈ 0), v ≈ 0.985,
+
+where −V̇/a = −0.194 (60-digit arithmetic). The regime is fast waning (r₂ ≫ r₁), small natural mortality and R near 0.
+Unbounded searches find more extreme ones. At these parameters (R₀ ≈ 6.75, μ_v ∈ {0.01, 1, 100}), simulations of the
+full 5-dimensional model from 25 random initial states still converge to E* (relative error < 1e-11 at the end time). So
+the failure belongs to this function, not to the conjecture.
+
+## Random-sampling evidence (insufficient, as the counterexample shows)
 - **6000 random parameter sets**, log-uniform over factors up to 10¹⁰ (all with R₀ > 1). V̇ is evaluated at about 25,000
   points per set: uniform in the feasible region, plus points concentrated near every face and corner and near E*.
-  Every point where V̇ looked ≥ 0 in floating point was re-evaluated at 50 significant digits. Result: **no point with
-  V̇ > 0**.
+  Every point where V̇ looked ≥ 0 in floating point was re-evaluated at 50 significant digits. Result: no point with
+  V̇ > 0 among the samples. The failing region above was simply never sampled.
 - **Long simulations** (LSODA, rtol 1e-10) in the hardest parameter regimes (r₁/μ_h up to about 180) converge to E*
   from all 40 random initial states per set.
 
@@ -44,7 +59,12 @@ cross term is dominated by the others.
 - Bounding G below only by its S-part, G ≥ S*/S + 3(S/S*)^{1/3} − 4, and dropping the vector terms is **too lossy**:
   the resulting one-variable inequality fails in 4–14% of sets. A proof must use the I- and I_v-dependence of G.
 
-## If V̇ ≤ 0 is proved
+## Directions
+- Use a weight c (and possibly k) that depends on the parameters, or add further terms (for example W_R or (S − S*)(R − R*)),
+  and check each candidate with the adversarial search before attempting a proof.
+- Try the geometric (Li–Muldowney second-compound) approach on the 3-dimensional limiting system.
+
+## If some V with V̇ ≤ 0 is found
 LaSalle's principle on the limiting system gives global attraction to E* (the largest invariant set in {V̇ = 0} is
 {E*}). The theory of asymptotically autonomous systems (Thieme 1992; Castillo-Chavez & Thieme 1995) then lifts this to
 the full five-dimensional system with δ = 0. The disease-free boundary is repelling when R₀ > 1.

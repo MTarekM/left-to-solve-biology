@@ -61,3 +61,23 @@ A branch-and-bound over (ε, log ω, log σ, t = u^{1/3}) in outward-rounded int
 - 90%, 67% and 29% for ε in [0.2, 0.3], [0.1, 0.2] and [0.05, 0.1].
 
 The certificate genuinely fails at some points with small ε, where ωρ → 1; for example ε = 2e-5, ω = 0.31, σ = 0.18.
+
+## Update 2: Theorem 3, adding the α W_R term (fixes the small-ε corner)
+
+Keep α > 0 and minimise the new term α(c1 q² + c2 p q)/y over y in each sign quadrant of (p, q), where c1 = (1−ε)(1+ρ) and c2 = (1−ε)σ. The two key one-dimensional minima are
+
+- min over 0<a<1 of a(a−k)/(1−a) = −(1−√(1−k))²
+- min over q>0 of q(q−k)/(1+q) = −(√(1+k)−1)²
+
+Both stay bounded even as y → 0. Feasibility (w > 0) is exactly k < 1 when u > 1. The result is four one-variable bounds and a one-dimensional sufficient condition.
+
+Floating-point coverage, α = 0 → best α:
+
+| Region | α = 0 | best α |
+|---|---|---|
+| ε ≤ 0.05, ratios e^±2.3 | 48% | 96% |
+| ε log-uniform in [1e-8, 1], ratios e^±4.6 | 25% | 67% |
+
+Theorem 2′'s counterexample point is covered with α ≈ 0.97. At 60 random points where the condition held, a two-dimensional brute-force check in (u, y) never went negative.
+
+Per-point rigorous certification (interval branch-and-bound in t) takes under a second. All 19 random small-ε points that passed the float test (ε down to 1e-6) were certified. Certifying whole parameter boxes at small ε is still open, because the margins are tiny.

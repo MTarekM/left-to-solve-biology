@@ -92,6 +92,27 @@ feasible against the same adversary: (θ, α) ≈ (4e-6, 0.118) and (5e-5, 0.130
 (1.18, 6e-4) at the √(1 + I*/S*) counterexample. Margins are thin. The two-weight family
 classical + α·W_R + θ·(r₂/(2r₁N))(R − R*)² is the current lead.
 
+### Current lead: an explicit two-weight candidate (survives every attack so far)
+
+    V = W_S + W_I + k(W_Sv + W_Iv) + (0.03/(1 + S*/I*))·W_R + (r₂/(2r₁N))·(R − R*)²
+
+How it was found: fix the squared-term weight at θ = 1, map the valid W_R weight α (its window is computed exactly by
+targeted optimisation) at 64 points, including all the earlier failure points, and fit log α by LP. The fit
+α ≈ 0.03·I*/S* failed in a joint search once S*/I* ≈ 1e-6, because α became too large. Capping it as
+α = 0.03/(1 + S*/I*) fixed that.
+
+Checks:
+- Joint differential-evolution search over the 4 dimensionless parameters and the state together, minimising the
+  normalised −V̇ outside a 1e-4 neighbourhood of E*. Two independent runs each with parameter ratios in [1e-6, 1e6] and in
+  [1e-9, 1e9] found **no point with V̇ > 0**.
+- Local condition (Hessian of −V̇ at E* positive semidefinite), searched over the same ranges. The only flagged points
+  (ε ≈ 1 − 1e-9, σ ≈ 1e9) were floating-point artefacts: with exact rational arithmetic (sympy) all three leading
+  principal minors are positive there.
+
+This is still **not a proof**. The constant 0.03 is empirical, and the neighbourhood of E* is covered only by the local
+test. The next step is to look for an analytic proof of V̇ ≤ 0 for this V, or for a cleaner choice of α in the admissible
+range.
+
 ## Directions
 - Use a weight c (and possibly k) that depends on the parameters, or add further terms (for example W_R or (S − S*)(R − R*)),
   and check each candidate with the adversarial search before attempting a proof.

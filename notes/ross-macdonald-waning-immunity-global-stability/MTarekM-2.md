@@ -59,6 +59,21 @@ the failure belongs to this function, not to the conjecture.
 - Bounding G below only by its S-part, G ≥ S*/S + 3(S/S*)^{1/3} − 4, and dropping the vector terms is **too lossy**:
   the resulting one-variable inequality fails in 4–14% of sets. A proof must use the I- and I_v-dependence of G.
 
+## Parameter-dependent weights (update)
+With V_θ = W_S + W_I + k(W_Sv + W_Iv) + θ·(r₂/(2r₁N))(R − R*)², V̇ is affine in θ. A cutting-plane loop (an LP chooses the
+weights; differential evolution then searches for a state with V̇ > 0; any such state is added and the LP is re-solved)
+**certified, against that adversary, a valid θ at every one of 13 parameter points tried**. These include the
+counterexample point above, where θ ≈ 0.077 works but θ = 1 fails. Often θ = 0, the plain classical function, already
+works. A positive θ is needed only when waning is fast (ω = r₂/(μ_h+r₁) ≫ 1).
+
+So the approach is not dead, but the weight must depend on the parameters, and no fixed multiple works:
+- c = κ(μ_h + r₁)/(r₁N) (that is, θ = κ/ω): κ = 2 passed 60 random points but is too small at the fast-waning point
+  (which needs κ ≳ 10.6). κ = 8 and κ = 30 fail at 2–3 of 60 points, mainly with slow waning and S* ≫ I*.
+- Valid θ windows at 8 points (θ in units of r₂/(r₁N)), given as (ε, ω, σ, τ): [lower, upper]:
+  (0.818, 117.5, 27.3, 0.037): [0, 546]; (0.989, 0.00264, 47.2, 35.3): [0, 2.3e6]; (0.405, 0.0941, 0.0700, 0.0528):
+  [0, 5704]; (0.514, 1.90, 382, 33.5): [0, 279]; (0.812, 353, 0.0328, 0.0170): [0, 4753]; (0.00418, 0.00380, 1.20,
+  0.667): [0, 2.6e5]; (0.993, 4.71, 1.18, 0.963): [0, 17685]; (0.111, 346, 0.114, 31.9): [0.031, 0.215].
+
 ## Directions
 - Use a weight c (and possibly k) that depends on the parameters, or add further terms (for example W_R or (S − S*)(R − R*)),
   and check each candidate with the adversarial search before attempting a proof.

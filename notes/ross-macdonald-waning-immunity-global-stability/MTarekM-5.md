@@ -67,3 +67,10 @@ The region N ≤ (1+η)Λ_h/μ_h is forward invariant and entered in finite time
 | δ = 0 corner points missed by notes 2–4 | 13/20 |
 
 Two grid "passes" were rejected because M is indefinite; there the condition genuinely fails at u = 1. The remaining failures are undecided, with margins of 1e-6 to 1e-3.
+
+## Update: whole parameter boxes
+Once the mosquito terms are dropped, the condition depends only on four dimensionless numbers (ε, ω, d, σ), where d = δ/(μ_h+δ+r₁). With I* = 1 the equilibrium is explicit: R* = (1−ε−d)/(ε+ω), and Λ_h/μ_h − N* = d/ε.
+
+`mv5.py` runs a branch-and-bound over the four parameters and t together. It uses mean-value enclosures from interval forward-mode differentiation. `robust.py` chooses (A, B, C) to be robust over each box's corners; one fixed (A, B, C) fails at the corners of a ±10% box.
+
+Result: the box ε ∈ [0.18, 0.22], ω ∈ [0.9, 1.1], d ∈ [0.09, 0.11], σ ∈ [0.9, 1.1] is certified (75,504 sub-boxes, 25 s). Tiling a broad region (`tile.py`, resumable) is routine but takes hours of compute.

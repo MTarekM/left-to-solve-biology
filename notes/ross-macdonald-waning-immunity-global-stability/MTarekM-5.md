@@ -104,3 +104,27 @@ The failures have small σ or small ε, at u ≈ (1+ρ)/σ. The admissible A for
 So this is a genuine limit of the quadratic-plus-Volterra family. Global stability still looks true there: simulations of the 5-D model from random starts converge to E* to machine precision.
 
 **Realistic malaria.** The corner matters in practice. A lifespan of about 60 years and recovery in about 30 days give ε ≈ 1.4e-3. Take the illustrative set Λ_h = 1000/21900, β_v = 3e-4, μ_h = 1/21900, r₁ = 1/30, r₂ = 1/365, Λ_v = 5000/14, β_h = 3e-4, μ_v = 1/14 (per day). Global stability is then rigorously certified (`cert5.py`) for δ = 1e-5 and 1e-4 per day. For δ = 1e-3 per day the margin is 5e-4 and the certificate is undecided within the available memory.
+
+## Update: learned power-Volterra Lyapunov functions (numerical evidence)
+**Method.** Linear programming over a dictionary of 41 functions:
+
+- the power-Volterra functions G_a(x) = (x^a − 1)/a − ln x, for a ∈ {1/2, 1, 2, 3}, of S, I, R, I_v, N and S_v (each divided by its equilibrium value);
+- quadratic monomials in the deviations of S, I, R, I_v and N.
+
+A cutting-plane loop alternates the LP with a differential-evolution adversary searching the whole feasible region, down to e^-20 of the equilibrium values. Two rules were needed:
+
+- no negative powers, since boundaries repel and a wrongly signed singular term makes V' → +∞;
+- for each variable, the total weight on its log terms is at least 0.02.
+
+V ≥ 0 is not required, because LaSalle only needs V' ≤ 0 on a compact absorbing set.
+
+**Results.**
+
+| Point (ε, ω, d, σ) | Result |
+|---|---|
+| (1.37e-4, 4.99, 0.187, 1.91), where every (A, B, C, α) fails | V found; no violation in 12 adversarial searches; Hessian of V' at E* negative definite. Dominant terms 0.57·G₂(N/N*), 0.15·G₂(I_v/I_v*), 0.11·G_{1/2}(I/I*) |
+| (1.47e-4, 1.19, 0.108, 0.103) | V found, with a very small margin |
+| Realistic malaria, δ = 1e-3 per day | V found |
+| (8.0e-4, 42.8, 0.094, 10.4) | LP infeasible: the dictionary is too small there |
+
+These are numerical findings, not proofs. They point to power-Volterra terms, especially G₂(N/N*), as the missing ingredient for the small-ε corner.

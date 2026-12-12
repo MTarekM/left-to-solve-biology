@@ -38,3 +38,32 @@ A quadratic's minimum over a triangle is elementary: compare the vertices, the t
 - **The decomposition:** −V' and the bound G̃ ≥ g(u) were checked against the vector field at 600,000 random states, with random (A, B, C) including negative C (`chk5.py`).
 - **Coverage, δ > 0:** for random parameters with every ratio log-uniform in e^±2.3, the condition holds at 40/40 sets. With e^±4.6 it holds at 37/40. The 3 failures are marginal (minimum ≈ −1e-3) and lie at extreme δ/μ_h or r₁/(μ_h+r₂).
 - **Coverage, δ = 0:** the condition covers 18 of 20 random points of the corner that notes 2–4 miss (ε → 0, ρ > 1).
+
+## Update: rigorous per-parameter certificates
+
+**Exact decomposition.** A sympy computation (`sym.py`) gives the exact form
+
+    −V' = a_G G̃ + a_G (I_v − I_v*)²/(I_v* S_v) + μ_h X²/S − r₂ X Y/S + Q,
+    G̃ = S*/S + S I_v I*/(S* I_v* I) + S_v*/S_v + S_v I I_v*/(S_v* I* I_v) − 4.
+
+The last three terms of G̃ multiply to u, so AM–GM gives G̃ ≥ g(u). The extra term is ≥ 0 and is dropped.
+
+**The certifier (`cert5.py`).** For given parameters and (A, B, C):
+
+1. It encloses E* with 50-digit mpmath interval arithmetic, verifying the sign change of the equilibrium equation.
+2. It checks rigorously that the (W, Y) block M of Q is positive definite, so u = 1 is a strict minimum.
+3. It runs an outward-rounded interval branch-and-bound over t = u^{1/3}. On each box it bounds the minimum over the feasible triangle from below in two parts:
+   - each edge, using its endpoint values plus the vertex value when the minimiser can lie on the edge, evaluated from both ends to avoid cancellation;
+   - the interior stationary point, which is either shown to lie outside the triangle or shown to have a positive value in a p²-scaled form.
+
+The region N ≤ (1+η)Λ_h/μ_h is forward invariant and entered in finite time. A certificate therefore proves global asymptotic stability for those exact parameter values. Each run takes about 0.1 s.
+
+**Results.**
+
+| Case | Certified |
+|---|---|
+| δ > 0, ratios e^±2.3 | 39/40 |
+| δ > 0, ratios e^±4.6 | 35/40 |
+| δ = 0 corner points missed by notes 2–4 | 13/20 |
+
+Two grid "passes" were rejected because M is indefinite; there the condition genuinely fails at u = 1. The remaining failures are undecided, with margins of 1e-6 to 1e-3.

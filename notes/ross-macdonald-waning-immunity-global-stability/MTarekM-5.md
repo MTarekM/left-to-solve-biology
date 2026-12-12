@@ -74,3 +74,22 @@ Once the mosquito terms are dropped, the condition depends only on four dimensio
 `mv5.py` runs a branch-and-bound over the four parameters and t together. It uses mean-value enclosures from interval forward-mode differentiation. `robust.py` chooses (A, B, C) to be robust over each box's corners; one fixed (A, B, C) fails at the corners of a ±10% box.
 
 Result: the box ε ∈ [0.18, 0.22], ω ∈ [0.9, 1.1], d ∈ [0.09, 0.11], σ ∈ [0.9, 1.1] is certified (75,504 sub-boxes, 25 s). Tiling a broad region (`tile.py`, resumable) is routine but takes hours of compute.
+
+## Update: a one-parameter family and an explicit choice of A
+**The family.** Set C = Aδ/r₁ and B = Aδ(δ+2μ_h+r₂)/r₁². This removes both cross terms in Q that involve W, giving
+
+    Q = A[μ_h W² + m₁₁ Y² + q X Y],
+    m₁₁ = (δ/r₁²)[(δ+2μ_h+r₂)(μ_h+r₁+r₂) − δ r₁] > 0,
+    q = δ(2μ_h+r₂)/r₁.
+
+Minimising over W is now explicit: the minimum is 0 unless the constraint I ≥ 0 forces W ≥ X+Y−I*. The condition becomes a one-variable quadratic in Y on an interval, for each u. Nothing is lost compared with the full three-parameter search: the family works at 120/120 random points.
+
+**An explicit A.** Take A* = ω r₁/(d σ (2ε+ω)). This makes the linear coefficient ω(u−1)²/u ≥ 0. The condition then holds at:
+
+| Ratios | Points where it holds |
+|---|---|
+| e^±2.3 | 295/300 |
+| e^±4.6 | 292/300 |
+| e^±6.9 | 280/300 |
+
+The failures have small σ or small ε, at u ≈ (1+ρ)/σ. The admissible A form a window: a lower limit from u ≈ 1 and an upper limit from large u. A numerical map finds the window non-empty at 96% of points. Proving that it is never empty would settle δ > 0 for this Lyapunov family.

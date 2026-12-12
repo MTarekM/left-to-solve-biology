@@ -70,6 +70,28 @@ at R/R* ≈ 3e-27, S/S* ≈ 0.059, 50-digit check). The targeted method gives th
 critical states sit on the face R → 0. Those earlier windows are withdrawn. Window mapping with the targeted method is
 ongoing.
 
+### Definitive: no single-weight member of this family works for all parameters
+With the targeted method (states near E* handled by the exact Hessian condition, cancellation-free evaluation), 400
+random parameter points all have nonempty θ-windows. Several closed forms fit those 400 windows but fail under a
+**joint** adversarial search over parameters and states:
+- θ = 2 fails the local (Hessian) condition for some parameters.
+- θ = √(1 + I*/S*) fails globally at ε ≈ 1e-4, ω ≈ 798, σ ≈ 11, τ ≈ 9897 (−V̇/a = −0.156, 50 digits), where the window is
+  only [1.459, 1.678].
+
+Following that corner outward, the window closes. At ε = 1e-6, ω = 8e5, σ = 11, τ = 1e6 **no θ works** (60-digit
+witnesses):
+- state A, with (u, x, y, v, z) ≈ (9.9e-4, 12.0, 1.4e-22, 0.9998, 169), forces θ ≥ 1.876;
+- state B, with (1.091, 4.4e-12, 0.799, 1.0, 4.3e-12), forces θ ≤ 1.670.
+
+At σ = 100 the window is likewise empty ([1.564, 1.190]). So **classical + θ(R − R*)² is not a Lyapunov family for this
+problem, whatever θ is.**
+
+### What rescues those corners
+Adding a Volterra term α·W_R (whose derivative goes to −∞ as R → 0, which is where state A lives) makes the corners
+feasible against the same adversary: (θ, α) ≈ (4e-6, 0.118) and (5e-5, 0.130) at the two empty-window points, and
+(1.18, 6e-4) at the √(1 + I*/S*) counterexample. Margins are thin. The two-weight family
+classical + α·W_R + θ·(r₂/(2r₁N))(R − R*)² is the current lead.
+
 ## Directions
 - Use a weight c (and possibly k) that depends on the parameters, or add further terms (for example W_R or (S − S*)(R − R*)),
   and check each candidate with the adversarial search before attempting a proof.

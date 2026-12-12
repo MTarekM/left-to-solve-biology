@@ -93,3 +93,14 @@ Minimising over W is now explicit: the minimum is 0 unless the constraint I ≥ 
 | e^±6.9 | 280/300 |
 
 The failures have small σ or small ε, at u ≈ (1+ρ)/σ. The admissible A form a window: a lower limit from u ≈ 1 and an upper limit from large u. A numerical map finds the window non-empty at 96% of points. Proving that it is never empty would settle δ > 0 for this Lyapunov family.
+
+## Update: the limit of this Lyapunov family, and realistic malaria parameters
+**Where the family stops.** With the exact minimisation over Y and A searched over [1e-12, 1e12]:
+
+- 20 of 300 random points have an empty window for A, all with ε < 1.3e-3.
+- At 3 of 5 such points even the full (A, B, C) family fails.
+- Adding α W_R does not help.
+
+So this is a genuine limit of the quadratic-plus-Volterra family. Global stability still looks true there: simulations of the 5-D model from random starts converge to E* to machine precision.
+
+**Realistic malaria.** The corner matters in practice. A lifespan of about 60 years and recovery in about 30 days give ε ≈ 1.4e-3. Take the illustrative set Λ_h = 1000/21900, β_v = 3e-4, μ_h = 1/21900, r₁ = 1/30, r₂ = 1/365, Λ_v = 5000/14, β_h = 3e-4, μ_v = 1/14 (per day). Global stability is then rigorously certified (`cert5.py`) for δ = 1e-5 and 1e-4 per day. For δ = 1e-3 per day the margin is 5e-4 and the certificate is undecided within the available memory.

@@ -243,3 +243,15 @@ Since c₁ is small at both, the basin obtained from the face bound is modest, e
 Together with the Theorem 5 certificates for δ = 1e-5 and 1e-4, all three realistic malaria cases are rigorously globally stable.
 
 **Caveats.** The Hessian test uses a floating-point eigenvalue with a 1e-9 relative margin, and each exp is widened by two ulps. Making both fully rigorous is routine.
+
+## Update: parameter boxes (in progress)
+**What the code does.** `c4/gbox.py` certifies global stability over a box of parameters:
+
+- one weight vector for the whole box;
+- interval parameters, with tight monotone formulas for ρ, ωρ and r₁/ρ = ε+ω;
+- since E* = (1,1,1,1) for every parameter value, a ball around E* is certified once by the Hessian test;
+- the shell outside it uses an 8-D mean-value bound (`c4/gmv.py`), with parameter terms centred so they shrink near E*.
+
+**Results so far.** For the malaria weights the point box certifies in 9 s; a ±1% box does not yet. These weights make V' only barely negative near E* (c₁ ≈ 0.0045; largest Hessian eigenvalue −0.0029). Across the 1% box, V' at a typical shell state lies in about [−1.7, −0.5]·1e-5: negative, but too thin a margin without parameter splitting.
+
+**Next.** Choose robust weights by an LP over samples from many parameter values, then split parameter boxes adaptively.

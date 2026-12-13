@@ -142,3 +142,19 @@ These are numerical findings, not proofs. They point to power-Volterra terms, es
 - **Malaria with δ = 1e-3:** only the full 41-term dictionary succeeds so far.
 
 **Conclusion.** The small-ε corner needs the exact coupling between I and S, not a new kind of term. A rigorous proof needs a certificate over all four state variables (S, I, R, I_v).
+
+## Correction: the learned functions fail a rigorous check
+I built a rigorous 4-D certifier (`c4/cert4d.py`):
+
+- V' expands exactly into 17 monomials s^a i^b r^c v^d S_v^e;
+- each monomial is monotone in log coordinates, which gives exact ranges and cheap mean-value enclosures;
+- near E*, a box-wise Weyl test on the interval Hessian uses the fact that V' and its gradient vanish exactly at E*.
+
+**What it found.** On family (b) at failing point 1, it could not close the high-infection region. A direct check gives V' = +1339 at (S, I, R, I_v)/equilibrium = (1.9, 545, 148, 0.94), which is feasible (N ≈ 572 < Λ_h/μ_h ≈ 1370). The learning loop had sampled only up to e³ times the equilibrium values, and its adversary missed this state.
+
+**After relearning.** I relearned with sampling over the whole feasible box, including S_v → 0. The margin fell to about 5e-5, and independent dense checks over about 8M states still found violations:
+
+- family (b): V' = +0.005;
+- full dictionary, with a 2M-state sweep built into the loop: V' = +12 at (226, 171, 107, 1.98).
+
+**So the claims above that these functions "pass 12 adversarial searches" were wrong.** At failing point 1 there is currently no Lyapunov function, learned or analytic, that is valid on the whole feasible region. Global stability there is supported only by simulation. Any future learning loop should use the rigorous certifier as its oracle.

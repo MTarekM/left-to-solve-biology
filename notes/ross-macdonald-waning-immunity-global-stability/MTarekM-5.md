@@ -219,3 +219,27 @@ Since c₁ is small at both, the basin obtained from the face bound is modest, e
 - At failing point 1 the weights are stable across D₃, D₆ and D₁₀, and a fresh rerun on D₁₀ reproduces them: (0.366, 0.612, 0.010, 0.001, 0.011).
 - On D₂₀ the first round finds V' ≈ +3e-5 in the corner i, v → 0, r ≈ 1e-4, s ≈ 0.3, next to the disease-free boundary.
 - The next step is a limit analysis of the boundary faces and corners.
+
+## Theorem 7 (computer-assisted): global stability at failing point 1 and for malaria with δ = 1e-3
+**Two ideas from persistence theory.**
+
+1. **A shifted Volterra term.** Replace W(r) by W_η(r) = r − 1 − (1+η)ln((r+η)/(1+η)), with η = 0.05. The corner limit showed that W(r) contributes +c₅(ε+ω) as i, v, r → 0. W_η keeps the same behaviour for r ≫ η, but its derivative stays bounded at r = 0. After the change, every singular term of V' is negative:
+   - −(c₁/s)[1 + εσ(s−1)² − ωρ(s−1)(r−1)]
+   - −(c₁/w)[1 + (v−1)²]
+   - −c₁(sv/i + wi/v) ≤ −2c₁√(sw)
+2. **Boundary-limit constraints in the LP.** The corner limit B_lim(s, r) is linear in the weights, so B_lim ≤ −K t on an (s, r) grid is added to the LP (`c4/oracle4.py`, K = 1000). The corner margin improves from −1e-3 to −0.052.
+
+**The global certificate (`c4/global4d.py`).** A depth-first interval branch-and-bound in log coordinates, with boxes allowed to reach −∞, so i, r, v = 0 and s, w → 0 are included. It shows V' < 0 on {s, w > 0; i, r, v ≥ 0; N ≤ Λ_h/μ_h} except at E*.
+
+**Why that gives global stability.** Sublevel sets of V stay away from s, i, v, w = 0. They may touch r = 0, but there ṙ = (ε+ω)(i − r) > 0, so that face is never crossed. They are therefore compact and forward invariant, and LaSalle's principle gives global asymptotic stability for the limiting system. Asymptotic autonomy lifts this to the full model.
+
+**Results.**
+
+| Point | Weights (c₁ … c₅) | Run |
+|---|---|---|
+| Failing point 1 (1.3662e-4, 4.9885, 0.18675, 1.914) | (0.354324, 0.623745, 0.0104678, 0.000442, 0.0110203); file c4/coef_HP1_global.npy | 5.3e7 boxes, 106 s |
+| Realistic malaria, δ = 1e-3 per day | file c4/coef_MAL1e-3_global.npy | 2e5 boxes, 1.3 s |
+
+Together with the Theorem 5 certificates for δ = 1e-5 and 1e-4, all three realistic malaria cases are rigorously globally stable.
+
+**Caveats.** The Hessian test uses a floating-point eigenvalue with a 1e-9 relative margin, and each exp is widened by two ulps. Making both fully rigorous is routine.

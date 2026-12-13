@@ -1,0 +1,383 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\sloppy
+
+\title{Global stability in a Ross--Macdonald malaria model with waning immunity:\\
+analytic theorems, Lyapunov reductions and validated computer-assisted certificates}
+\author{Mohammad Tarek\\[2pt]
+\small Armed Forces College of Medicine (AFCM), Cairo, Egypt}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study the endemic equilibrium $E^*$ of the Ross--Macdonald vector--host model in which recovered hosts lose immunity
+at rate $r_2>0$ and infected hosts may die from the disease at rate $\delta\ge0$. Its global stability for $r_2>0$ is
+an open problem. We obtain the following results.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=0pt]
+\item Local asymptotic stability of $E^*$ for all parameters. The proof is an algebraic certificate: the Hurwitz
+  determinant expands into $1053$ monomials with positive coefficients, and part of it is formalised in Lean~4.
+\item For $\delta=0$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=0pt]
+  \item an exact formula for $\dot V$ for the classical Lyapunov function with added recovered-class terms;
+  \item a negative result: no member of a natural one-parameter family works for all parameters;
+  \item global stability on explicit parameter regions, given by one-variable inequalities;
+  \item a fully analytic theorem by the Li--Muldowney method. It proves global stability whenever
+    $r_1/(\mu_h+r_2)<1+\mu_v(\mu_h+r_1)/(\beta_v\Lambda_v)$, in particular whenever $r_1<\mu_h+r_2$.
+  \end{itemize}
+\item For $\delta\ge0$, a quadratic augmentation of the classical function whose derivative condition reduces exactly to
+  one variable. It is certified rigorously, with interval arithmetic, at $74$ of $80$ random parameter sets.
+\item Validated four-dimensional certificates of global stability at parameter points where every reduced condition
+  fails. This includes a realistic malaria parameter set with $\delta=10^{-3}$ per day; together with (iii), all three
+  realistic malaria cases we test ($\delta=10^{-5},10^{-4},10^{-3}$ per day) are proved globally stable.
+\end{enumerate}
+The certificates rest on three ingredients:
+\begin{itemize}[leftmargin=2em,itemsep=0pt]
+\item a \emph{shifted Volterra term} $W_\eta(r)=r-1-(1+\eta)\ln\frac{r+\eta}{1+\eta}$, which removes a boundary obstruction
+  identified by a corner-limit analysis;
+\item linear-programming search for Lyapunov weights, with the boundary-limit conditions imposed as linear constraints;
+\item an interval branch-and-bound certifier, used as the oracle inside the search loop, on log-boxes that may reach
+  the boundary.
+\end{itemize}
+We also report the negative results and pitfalls we met, and what remains open: a proof for all parameters at once.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 34D23, 92D30, 37B25, 65G30.\quad
+\textbf{Keywords:} malaria, Ross--Macdonald, waning immunity, global stability, Lyapunov function, Li--Muldowney,
+interval arithmetic, computer-assisted proof.
+
+\section{Introduction}
+
+Vector--host models of Ross--Macdonald type are a standard framework for mosquito-borne infections \cite{smith}. Global
+stability of the endemic equilibrium is classical without waning immunity: Volterra-type Lyapunov functions do the job
+\cite{korob,or}. Waning immunity ($R\to S$ at rate $r_2$) breaks the usual cancellations. For the SIRS variant considered
+by Djaoue et al.\ \cite{dj}, global stability of $E^*$ is open when $r_2>0$, and it is listed as an open problem on the
+Left to Solve platform. This paper does not settle the problem for all parameters. What it does:
+\begin{itemize}[itemsep=1pt]
+\item proves local stability everywhere;
+\item proves global stability analytically on explicit parameter regions;
+\item builds a validated computational pipeline that proves global stability at given parameter values, including the
+  hardest regime we found and realistic malaria parameters;
+\item maps precisely where each method stops.
+\end{itemize}
+
+Table~\ref{tab:summary} summarises the results. All code is public (Section~\ref{sec:code}). Every computer-assisted
+statement is accompanied by the exact parameter values, the Lyapunov weights, and a script that reproduces it.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{3.6cm}p{6.6cm}p{4.4cm}}
+\toprule
+Result & Statement & Nature\\
+\midrule
+Thm.~\ref{thm:local} & local asymptotic stability, all parameters, $\delta\ge0$ & algebraic; part in Lean 4\\
+Lemma~\ref{lem:vdot}, Prop.~\ref{prop:neg} & exact $\dot V$; the one-weight family fails & symbolic; 60-digit witnesses\\
+Thm.~\ref{thm:global}, \ref{thm:global2} & $\delta=0$: global stability under 1-D conditions; certified box & analytic + interval\\
+Thm.~\ref{thm:alpha} & $\delta=0$ with $\alpha W_R$: 1-D sufficient condition & analytic; per-point interval\\
+Thm.~\ref{thm:lm} & $\delta=0$: global stability if $r_1/(\mu_h+r_2)<1+\mu_v(\mu_h+r_1)/(\beta_v\Lambda_v)$ & fully analytic\\
+Thm.~\ref{thm:delta} & $\delta\ge0$: exact 1-D reduction & analytic; per-point interval\\
+Thm.~\ref{thm:cert} & global stability at points where all reductions fail & validated 4-D certificate\\
+\bottomrule
+\end{tabular}
+\caption{Summary of results.}\label{tab:summary}
+\end{table}
+
+\section{Model and preliminaries}
+\begin{align*}
+S_h'&=\Lambda_h-\beta_vI_vS_h-\mu_hS_h+r_2R_h, & I_h'&=\beta_vI_vS_h-(\mu_h+\delta+r_1)I_h, & R_h'&=r_1I_h-(r_2+\mu_h)R_h,\\
+S_v'&=\Lambda_v-\beta_hS_vI_h-\mu_vS_v, & I_v'&=\beta_hS_vI_h-\mu_vI_v. &&
+\end{align*}
+All parameters are positive, $\delta\ge0$, and
+$\mathcal R_0^2=\beta_v\beta_h\Lambda_h\Lambda_v/\bigl(\mu_h\mu_v^2(\mu_h+\delta+r_1)\bigr)$. For $\mathcal R_0>1$ there is a
+unique endemic equilibrium $E^*$. The vector total converges exponentially to $N_v=\Lambda_v/\mu_v$. By the theory of
+asymptotically autonomous systems \cite{ts}, together with uniform persistence for $\mathcal R_0>1$ \cite{st}, global
+statements for the \emph{limiting system} (with $S_v=N_v-I_v$, and for $\delta=0$ also $N=\Lambda_h/\mu_h$) transfer to the
+full model. All global results below are stated for the limiting system. We write $W(x)=x-1-\ln x$, and
+$W_X=X-X^*-X^*\ln(X/X^*)$.
+
+\section{Local stability for all parameters}
+
+\begin{theorem}\label{thm:local}
+For all positive parameters with $\delta\ge0$ and $\mathcal R_0>1$, the Jacobian at $E^*$ is Hurwitz.
+\end{theorem}
+\begin{proof}
+Parametrise by the equilibrium. Every positive equilibrium point, together with $\mu_h,\mu_v,r_1,r_2>0$ and $\delta\ge0$,
+determines admissible parameters, namely $\beta_v=(\mu_h+\delta+r_1)I/(I_vS)$, $\beta_h=\mu_vI_v/(S_vI)$,
+$\Lambda_v=\mu_v(S_v+I_v)$ and $\Lambda_h=I(\mu_h+\delta+r_1\mu_h/(r_2+\mu_h))+\mu_hS$; conversely, every admissible
+parameter set arises this way. In these variables,
+\[
+\det(\lambda-J)\,SS_v=(\lambda+\mu_v)\,q(\lambda),\qquad q=\sum_{k=0}^4a_k\lambda^{4-k},
+\]
+and every $a_k$ is a polynomial with positive coefficients. By the Liénard--Chipart criterion it remains to show
+$H=a_1a_2a_3-a_0a_3^2-a_1^2a_4>0$. Expanding, $H$ has $1053$ monomials ($414$ when $\delta=0$), all with positive
+coefficients.
+\end{proof}
+\begin{remark}
+The positivity of each $a_k$ is proved in Lean~4/Mathlib for all $\delta\ge0$. For $\delta=0$ the full Liénard--Chipart
+inequalities, including the $414$-term identity for $H$, are also proved in Lean; the only axioms used are the standard
+ones. The link to the Jacobian and the Routh--Hurwitz theorem itself are not formalised.
+\end{remark}
+
+\section{The case $\delta=0$: Lyapunov functions}
+
+Take the limiting system with $N=\Lambda_h/\mu_h$ and $S=N-I-R$. Set $k=\beta_vI_v^*S^*/(\beta_hS_v^*I^*)$ and
+$a=\beta_vI_v^*S^*=(\mu_h+r_1)I^*$, and let
+\[
+V=W_S+W_I+k(W_{S_v}+W_{I_v})+\alpha W_R+\theta\frac{r_2}{2r_1N}(R-R^*)^2 .
+\]
+We use the dimensionless quantities
+\[
+\varepsilon=\frac{\mu_h}{\mu_h+r_1},\quad \omega=\frac{r_2}{\mu_h+r_1},\quad \sigma=\frac{S^*}{I^*},\quad
+\tau=\frac{S_v^*}{I_v^*},\quad \rho=\frac{R^*}{I^*}=\frac{1-\varepsilon}{\omega+\varepsilon},\quad n=\sigma+1+\rho,
+\]
+and the state ratios $u=S/S^*$, $x=I/I^*$, $y=R/R^*$, $v=S_v/S_v^*$, $z=I_v/I_v^*$. Note that
+\[
+\omega\rho=\frac{r_1}{\mu_h+r_1}\cdot\frac{r_2}{\mu_h+r_2}<1 ,
+\]
+the probability that an infection ends in recovery and that immunity is then lost before death.
+
+\begin{lemma}[exact derivative]\label{lem:vdot}
+Along the limiting system,
+\[
+-\frac{\dot V}{a}=G+\tau\frac{(v-1)^2}{v}+\varepsilon\sigma\frac{(u-1)^2}{u}-A_0+\theta A_1+\alpha A_2,\qquad
+G=\frac1u+\frac1v+\frac{uz}x+\frac{vx}z-4\ge0,
+\]
+with $A_0=\omega\rho(y-1)(u-1)/u$,
+$A_1=\frac{\omega\rho}{(1-\varepsilon)n}(y-1)\bigl[(1-\varepsilon)\sigma(u-1)+(1+\omega)\rho(y-1)\bigr]$ and
+$A_2=(1-\varepsilon)(y-1)(y-x)/y$.
+\end{lemma}
+
+\begin{proposition}[the one-weight family fails]\label{prop:neg}
+With $\alpha=0$, no single $\theta\ge0$ works for all parameters. At
+$(\varepsilon,\omega,\sigma,\tau)=(10^{-6},8\cdot10^5,11,10^6)$ there are two states: one forces $\theta\ge1.876$ and the
+other forces $\theta\le1.670$ (both checked with 60-digit arithmetic). Simulations at this point still converge to $E^*$.
+\end{proposition}
+
+Let $g(u)=1/u+3u^{1/3}-4$. By AM--GM, $G\ge g(u)$, since the last three terms of $G$ multiply to $u$. With $\alpha=0$
+and $\theta=1$, minimising exactly over $y$ gives the following.
+
+\begin{theorem}\label{thm:global}
+Let $\delta=0$, $\mathcal R_0>1$, $\lambda=\omega(1-\varepsilon)\sigma/(1+\omega)$ and $c=(\lambda+\omega\rho)/4$. If
+\[
+\Phi(\varepsilon,\omega,\sigma)=\inf_{0<u<1}\Bigl[u\,g(u)+\varepsilon\sigma(1-u)^2-\min\Bigl(\frac{c(1-u)^2}{u},\ \omega\rho(1-u)\Bigr)\Bigr]\ \ge0,
+\]
+then $E^*$ is globally asymptotically stable. In particular this holds if $\omega\rho\le\frac14$ and $\lambda\le1.65$, or
+if $\omega\rho\le\frac12$ and $\lambda\le0.68$.
+\end{theorem}
+\begin{proof}[Sketch]
+For $u\ge1$, complete the square in $q=y-1$ and use $g(u)\ge(u-1)^2/(4u^2)$. For $u<1$, the cross term is negative only
+when $q\in[-1,0]$; bound $\max_q(B|q|-Qq^2)$ by $\min(B^2/4Q,B)$. When $\dot V=0$, $G=0$ forces $u=v=1$, and then
+$x=y=z=1$. LaSalle's principle \cite{lasalle} completes the proof.
+\end{proof}
+
+\begin{theorem}[exact one-variable condition; computer-assisted region]\label{thm:global2}
+Replace both estimates above by exact maxima: the maximum of a concave parabola over $q\in[-1,0]$ for $u<1$, and the
+completed square for $u\ge1$. This gives a function $h(u)$ such that $h\ge0$ on $(0,n/\sigma)$ implies global
+stability. A validated interval branch-and-bound over $(\varepsilon,\log\omega,\log\sigma,u^{1/3})$ proves $h\ge0$ for all
+\[
+0.3\le\varepsilon\le0.999,\qquad e^{-2.3}\le\omega\le e^{2.3},\qquad e^{-2.3}\le\sigma\le e^{2.3}.
+\]
+\end{theorem}
+
+\begin{theorem}[adding $\alpha W_R$]\label{thm:alpha}
+For $\alpha>0$, minimising the term $\frac{\alpha}{y}(c_1q^2+c_2pq)$ in closed form over each sign quadrant of $(p,q)$
+gives a one-variable sufficient condition for global stability. The minimisation uses the two identities
+\[
+\min_{0<a<1}\frac{a(a-k)}{1-a}=-\bigl(1-\sqrt{1-k}\bigr)^2,\qquad \min_{q>0}\frac{q(q-k)}{1+q}=-\bigl(\sqrt{1+k}-1\bigr)^2 .
+\]
+For any given parameter set the condition is certified with interval arithmetic in under a second.
+\end{theorem}
+
+\section{The case $\delta=0$: an analytic theorem by the geometric method}
+
+With $\delta=0$ the limiting system is three-dimensional in $(I,R,I_v)$. Write $m_1=\mu_h+r_1$, $m_2=\mu_h+r_2$ and
+$N_v=\Lambda_v/\mu_v$.
+
+\begin{theorem}\label{thm:lm}
+Let $\delta=0$ and $\mathcal R_0>1$. If
+\[
+\frac{r_1}{\mu_h+r_2}<1+\frac{\mu_v(\mu_h+r_1)}{\beta_v\Lambda_v}\qquad\Bigl(\text{equivalently }\rho<1+\frac{\sigma}{1+\tau}\Bigr),
+\]
+then $E^*$ is globally asymptotically stable. In particular this holds whenever $r_1<\mu_h+r_2$.
+\end{theorem}
+\begin{proof}
+We apply the Li--Muldowney criterion \cite{lm} with $P=\mathrm{diag}(1/I,\,k/I_v,\,1/I_v)$, where
+$r_1/m_2<k<1+m_1/(\beta_vN_v)$, and with the sup-norm Lozinskii measure. The model equations give
+$I'/I=\beta_vSI_v/I-m_1$ and $I_v'/I_v=\beta_hS_vI/I_v-\mu_v$. Substituting these, the three row sums of
+$P_fP^{-1}+PJ^{[2]}P^{-1}$ are exactly
+\[
+-\beta_vI_v-m_2,\qquad \beta_vI_v(k-1)-m_1-\beta_hI-\beta_hS_vI/I_v,\qquad -m_2-\beta_hI+r_1/k .
+\]
+Each is bounded above by a negative constant. The other hypotheses of \cite{lm} (a compact absorbing set and a unique
+interior equilibrium) follow from uniform persistence.
+\end{proof}
+
+The two methods complement each other. Theorem~\ref{thm:lm} fails only when immunity lasts long relative to recovery
+($r_1\gg\mu_h+r_2$). That is exactly where the Lyapunov conditions are strongest, since $r_2\to0$ gives the SIR case.
+On random parameters, Theorems~\ref{thm:alpha} and \ref{thm:lm} together cover $93$--$95\%$ of points (floating-point
+screening).
+
+\section{The case $\delta\ge0$: an exact one-variable reduction}
+
+Let $X=S-S^*$, $Y=R-R^*$, $Z=I-I^*$, $W=N-N^*=X+Y+Z$, and
+\[
+V=W_S+W_I+k(W_{S_v}+W_{I_v})+\tfrac A2W^2+\tfrac B2Y^2+C\,YW .
+\]
+A symbolic computation gives the exact identity
+\[
+-\dot V=a_G\,\widetilde G+a_G\frac{(I_v-I_v^*)^2}{I_v^*S_v}+\mu_h\frac{X^2}{S}-r_2\frac{XY}{S}+\mathcal Q(W,Y,Z),
+\]
+\[
+\mathcal Q=Bm_2Y^2-Br_1YZ+A\mu_hW^2+A\delta WZ+C(\mu_h+m_2)YW+C\delta YZ-Cr_1WZ .
+\]
+Here $a_G=\beta_vI_v^*S^*$, and $\widetilde G\ge g(S/S^*)$ by AM--GM.
+
+\begin{theorem}\label{thm:delta}
+Fix $u=S/S^*$ and eliminate $Z=W-Y-X$. Suppose that for every $u$, the minimum of
+$a_Gg(u)+\mu_hX^2/S-r_2XY/S+\mathcal Q$ over the feasible triangle $\{Y\ge-R^*,\,Z\ge-I^*,\,W\le\Lambda_h/\mu_h-N^*\}$ is
+nonnegative, with equality only at $u=1$. Suppose also that the $(W,Y)$ block of $\mathcal Q$ is positive definite. Then
+$E^*$ is globally asymptotically stable. The condition is one-dimensional in $u$.
+\end{theorem}
+
+\emph{Validated certificates} (script \texttt{rig/cert5.py}) combine three pieces:
+\begin{itemize}[itemsep=0pt]
+\item a $50$-digit interval enclosure of $E^*$;
+\item an exact case analysis for the minimum of a quadratic over a triangle;
+\item interval branch-and-bound in $u^{1/3}$.
+\end{itemize}
+Each certificate takes about $0.1$\,s. They succeed at $39/40$ random parameter sets with ratios in $e^{\pm2.3}$, and at
+$35/40$ with ratios in $e^{\pm4.6}$. They also succeed for the illustrative malaria set
+$\Lambda_h=1000/21900$, $\beta_v=\beta_h=3\cdot10^{-4}$, $\mu_h=1/21900$, $r_1=1/30$, $r_2=1/365$, $\Lambda_v=5000/14$,
+$\mu_v=1/14$ (per day) with $\delta=10^{-5}$ and $\delta=10^{-4}$ per day. The family has a one-parameter subfamily,
+$C=A\delta/r_1$ and $B=A\delta(\delta+2\mu_h+r_2)/r_1^2$, that loses nothing in practice.
+
+\section{Validated global certificates beyond the reductions}\label{sec:cert}
+
+All the reductions above discard information through $\widetilde G\ge g(u)$. They fail in a corner where host mortality
+is negligible compared with recovery and waning ($\varepsilon\lesssim10^{-3}$), and real malaria sits in that corner. We
+work instead in normalised coordinates $s,i,r,v,w$ (each of $S,I,R,I_v,S_v$ divided by its equilibrium value) and
+$n=N/N^*$. We fix $I^*=1$ and $\mu_h+\delta+r_1=1$, set $d=\delta$ in these units, and use the family
+\[
+V=c_1\bigl(\sigma W(s)+W(i)+W(w)+W(v)\bigr)+c_2(n-1)^2+c_3(r-1)^2+c_4(r-1)(n-1)+c_5W_\eta(r),
+\]
+\[
+W_\eta(r)=r-1-(1+\eta)\ln\frac{r+\eta}{1+\eta},\qquad\eta=0.05 .
+\]
+
+\paragraph{Why the shifted term.} A limit analysis along $i,v,r\to0$ shows that the ordinary $W(r)$ contributes the fixed
+positive amount $c_5(\varepsilon+\omega)$ to $\dot V$ in the infection-free corner, and this destroys certificates
+near the boundary. The shifted term $W_\eta$ has a bounded derivative at $r=0$, and after the change every singular
+term of $\dot V$ is negative:
+\[
+-\frac{c_1}{s}\bigl[1+\varepsilon\sigma(s-1)^2-\omega\rho(s-1)(r-1)\bigr],\qquad
+-\frac{c_1}{w}\bigl[1+(v-1)^2\bigr],\qquad
+-c_1\Bigl(\frac{sv}i+\frac{wi}v\Bigr)\le-2c_1\sqrt{sw}.
+\]
+
+\paragraph{Search and certification.}
+\begin{itemize}[itemsep=1pt]
+\item \emph{Search.} The weights are found by linear programming on sampled states. The boundary limit
+  $B_{\lim}(s,r)$ is linear in the weights, and $B_{\lim}\le-Kt$ on a grid is imposed as extra constraints.
+\item \emph{Oracle loop.} A depth-first interval branch-and-bound acts as the oracle: when certification fails, the
+  failing state is fed back to the LP.
+\item \emph{Domain.} The final certifier (\texttt{c4/global4d.py}) works on log-boxes that may reach $-\infty$. So it
+  covers the closed region $\{s,w>0;\ i,r,v\ge0;\ N\le\Lambda_h/\mu_h\}$, including the limits $s,w\to0$.
+\item \emph{Bounds.} It uses grouped structured bounds, a mean-value bound from the monomial expansion of $\dot V$, and,
+  near $E^*$, Weyl's test on the interval Hessian. That test is valid because $\dot V$ and its gradient vanish exactly
+  at $E^*$.
+\end{itemize}
+
+\begin{theorem}[computer-assisted]\label{thm:cert}
+In each case below, $\dot V<0$ on the closed feasible region, except at $E^*$. Hence $E^*$ is globally asymptotically
+stable.
+\begin{enumerate}[label=(\alph*)]
+\item $(\varepsilon,\omega,d,\sigma)=(1.3662\cdot10^{-4},\,4.9885,\,0.18675,\,1.914)$, a point where every reduced condition
+  above fails. Weights $(c_1,\dots,c_5)=(0.354324,\,0.623745,\,0.0104678,\,0.000442,\,0.0110203)$; $5.3\cdot10^7$
+  boxes, $106$\,s.
+\item The malaria set above with $\delta=10^{-3}$ per day, where Theorem~\ref{thm:delta} is undecided:
+  $(\varepsilon,\omega,d,\sigma)=(1.3282\cdot10^{-3},\,0.07969,\,0.02909,\,0.21436)$. Weights
+  $(0.004476,\,0.979066,\,0.016458,\,0,\,0)$; $2\cdot10^5$ boxes, $1.3$\,s.
+\end{enumerate}
+The exact floating-point weights are stored in the code repository.
+\end{theorem}
+\begin{proof}[Proof of the consequence]
+Sublevel sets of $V$ stay away from $s,i,v,w=0$, because each of those log terms has positive weight. They may touch
+$r=0$, but there $\dot r=(\varepsilon+\omega)(i-r)>0$, so that face cannot be crossed. The sublevel sets are therefore
+compact and forward invariant, and LaSalle's principle applies.
+\end{proof}
+
+\paragraph{Validation level.} Monomial ranges are evaluated in floating-point arithmetic with outward rounding
+(\texttt{nextafter}). Weyl's test uses a floating-point eigenvalue with a relative margin of $10^{-9}$. Both are routine
+to make fully rigorous (with correctly rounded interval libraries and verified eigenvalue bounds); we flag them for
+transparency.
+
+\section{Negative results and pitfalls}
+\begin{itemize}[itemsep=2pt]
+\item For the Theorem~\ref{thm:delta} family, the one-variable reduction can fail for every $(A,B,C)$, as it does at
+  $3$ of $5$ test points with $\varepsilon<1.3\cdot10^{-3}$, even though suitable weights do exist when the exact
+  $\dot V$ is used (Section~\ref{sec:cert}). The bound $\widetilde G\ge g(u)$ discards the coupling between $I$ and $S$.
+\item Lyapunov functions learned by LP on sampled states, checked only by adversarial optimisation, were repeatedly
+  \emph{invalid}. A rigorous certifier exposed violations at high infection ($I\approx545\,I^*$), near
+  $S_v\approx0$, and close to $E^*$. Sampling has to cover the whole feasible box, and only a validated certifier
+  should be trusted.
+\item An apparent Gordan-type impossibility certificate came from one infeasible sample with $I_v>N_v$. With feasible
+  samples only, no such certificate exists.
+\item With $\delta>0$, diagonal Li--Muldowney weights cannot work: the second compound matrix contains the
+  $(I,R,I_v)$ Jacobian shifted by $-\mu_h$, and that block would have to be contracting.
+\item Near the realistic malaria parameters, the LP forces a small classical weight ($c_1\approx0.0045$). As a result
+  $\dot V$ is only barely negative near $E^*$, which makes certification over parameter boxes expensive.
+\end{itemize}
+
+\section{Open problems}
+\begin{enumerate}[itemsep=1pt]
+\item Global stability for all parameters. Two ingredients are needed: a richer Lyapunov family with uniform margins
+  (for tiling compact parameter regions), and asymptotic arguments for $\varepsilon\to0$ and $\omega,\sigma\to0,\infty$.
+\item Fully rigorous versions of the floating-point components (Section~\ref{sec:cert}), and Lean formalisation of the
+  analytic theorems.
+\item An analytic understanding of the weights found here, for example why the term $(N-N^*)^2$ dominates near the
+  malaria regime.
+\end{enumerate}
+
+\section{Code and data availability}\label{sec:code}
+All scripts, Lyapunov weights and certificate logs are in the accompanying code archive. It uses Python~3 with NumPy,
+SciPy, SymPy and mpmath, and Lean~4/Mathlib for the formal part. The repository README lists one command per theorem.
+Short notes on these results were contributed to the Left to Solve biology problem library.
+
+\section*{Use of AI tools}
+The computations, scripts and drafts were produced with substantial assistance from an AI system (Anthropic's Claude),
+working under the author's direction. The author checked the arguments and takes full responsibility for the content.
+Every computer-assisted claim is reproducible from the published code. Errors found during the work, including invalid
+learned Lyapunov functions and an invalid impossibility certificate, are reported above.
+
+\begin{thebibliography}{99}
+\bibitem{dj} S.~Djaoue et al., Global stability in an age-structured SIRS malaria transmission model,
+  \emph{Nonlinear Anal.\ Real World Appl.} (2026) 104716; arXiv:2603.15201.
+\bibitem{smith} D.~L.~Smith, K.~E.~Battle, S.~I.~Hay, C.~M.~Barker, T.~W.~Scott, F.~E.~McKenzie, Ross, Macdonald, and a
+  theory for the dynamics and control of mosquito-transmitted pathogens, \emph{PLoS Pathog.} 8 (2012) e1002588.
+\bibitem{korob} A.~Korobeinikov, Lyapunov functions and global properties for SEIR and SEIS epidemic models,
+  \emph{Math.\ Med.\ Biol.} 21 (2004) 75--83.
+\bibitem{or} S.~M.~O'Regan, T.~C.~Kelly, A.~Korobeinikov, M.~J.~A.~O'Callaghan, A.~V.~Pokrovskii, Lyapunov functions for
+  SIR and SIRS epidemic models, \emph{Appl.\ Math.\ Lett.} 23 (2010) 446--448.
+\bibitem{lm} M.~Y.~Li, J.~S.~Muldowney, A geometric approach to global-stability problems, \emph{SIAM J.\ Math.\ Anal.}
+  27 (1996) 1070--1083.
+\bibitem{ts} H.~R.~Thieme, Convergence results and a Poincaré--Bendixson trichotomy for asymptotically autonomous
+  differential equations, \emph{J.\ Math.\ Biol.} 30 (1992) 755--763.
+\bibitem{st} H.~L.~Smith, H.~R.~Thieme, \emph{Dynamical Systems and Population Persistence}, AMS, 2011.
+\bibitem{lasalle} J.~P.~LaSalle, \emph{The Stability of Dynamical Systems}, SIAM, 1976.
+\bibitem{tucker} W.~Tucker, \emph{Validated Numerics}, Princeton University Press, 2011.
+\bibitem{giesl} P.~Giesl, S.~Hafstein, Review on computational methods for Lyapunov functions, \emph{Discrete Contin.\
+  Dyn.\ Syst.\ Ser.\ B} 20 (2015) 2291--2331.
+\end{thebibliography}
+\end{document}

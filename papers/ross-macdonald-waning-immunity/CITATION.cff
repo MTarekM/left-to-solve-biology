@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Global stability in a Ross-Macdonald malaria model with waning immunity: code and validated certificates"
+authors:
+  - family-names: Tarek
+    given-names: Mohammad
+    affiliation: "Armed Forces College of Medicine (AFCM), Cairo, Egypt"
+date-released: 2026-12-13
+license: MIT
+repository-code: "https://github.com/MTarekM/ross-macdonald-waning-immunity"

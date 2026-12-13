@@ -174,3 +174,32 @@ Every factor is monotone on a log-box, which removes the cancellations that defe
 - After 14 rounds the LP margin was stuck at about 1e-4, about 2.6e5 boxes stayed open, and dense sampling inside them still found V' ≈ +9e-5.
 
 Family (b) appears to be infeasible, or only barely feasible, at this point. This is evidence, not a proof of impossibility.
+
+## Theorem 6 (computer-assisted): a rigorous large basin at failing point 1
+**Setting.** Take (ε, ω, d, σ) = (1.3662e-4, 4.9885, 0.18675, 1.914), with exact real parameters determined by these floats (I* = 1, μ_h+δ+r₁ = 1). Write s, i, r, v, w for S, I, R, I_v, S_v divided by their equilibrium values, and n = N/N*. Let
+
+    V = c₁(σW(s) + W(i) + W(w) + W(v)) + c₂(n−1)² + c₃(r−1)² + c₄(r−1)(n−1) + c₅W(r),
+    (c₁, …, c₅) = (0.3651385, 0.6132499, 0.0104335, −7.41e-5, 0.0111041)   [file c4/coef_cert_L10.npy].
+
+**Statement.** On D₁₀ = {s, i, r, v, w ≥ e^-10, N ≤ Λ_h/μ_h}, V' < 0 except at E*. Hence every solution starting in Ω = {V < 3.28} ∩ D₁₀ converges to E*.
+
+**Certificate (`c4/cert4d.py`).** A depth-first interval branch-and-bound in log coordinates. On each box it uses the better of two bounds:
+
+- the expanded form: 17 monotone monomials, with a mean-value enclosure;
+- the structured form.
+
+Near E*, it applies Weyl's test to the interval Hessian of V' over the hull of the box and E*. That suffices because V' and its gradient vanish exactly at E*.
+
+**Forward invariance.**
+
+- The quadratic part of V is positive semidefinite (c₄² < 4c₂c₃), so V ≥ c₁W(e^-10) ≥ 3.286 on the faces i, v and w = e^-10, and more on the face s.
+- On the face r = e^-10 inside Ω we have i > r, so ṙ = (ε+ω)(i − r) > 0.
+- N ≤ Λ_h/μ_h is invariant.
+- LaSalle's principle completes the proof.
+
+**How it was found.** With the certifier as the oracle in the LP learning loop (`c4/oracle2.py`), it took 1, 2 and 2 rounds to certify D₃, D₆ and D₁₀. Every failure fed back was a genuine violation.
+
+**Limits.**
+
+- The basin is not global: V < 3.28 forces n ≲ 3.3, while N can reach 445·N*.
+- Weyl's test uses a floating-point eigenvalue with a 1e-9 relative safety margin.

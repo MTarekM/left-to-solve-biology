@@ -158,3 +158,5 @@ I built a rigorous 4-D certifier (`c4/cert4d.py`):
 - full dictionary, with a 2M-state sweep built into the loop: V' = +12 at (226, 171, 107, 1.98).
 
 **So the claims above that these functions "pass 12 adversarial searches" were wrong.** At failing point 1 there is currently no Lyapunov function, learned or analytic, that is valid on the whole feasible region. Global stability there is supported only by simulation. Any future learning loop should use the rigorous certifier as its oracle.
+
+The other learned results (failing points 2 and 3, and malaria with δ = 1e-3) used the same flawed sampling. They should be treated as unverified.

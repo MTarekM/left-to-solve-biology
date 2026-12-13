@@ -128,3 +128,17 @@ V ≥ 0 is not required, because LaSalle only needs V' ≤ 0 on a compact absorb
 | (8.0e-4, 42.8, 0.094, 10.4) | LP infeasible: the dictionary is too small there |
 
 These are numerical findings, not proofs. They point to power-Volterra terms, especially G₂(N/N*), as the missing ingredient for the small-ε corner.
+
+## Correction and update: what the learned functions contain
+**Correction.** The update above titled "the limit of this Lyapunov family" overstated its case. The failure of (A, B, C, α) there is a failure of the one-variable reduction G̃ ≥ g(u), not of the Lyapunov family. That reduction forgets how I relates to S, which is exactly what the α W_R term uses, since its derivative contains I − I*.
+
+**Ablation of the learned functions.** Let V_c = W_S + W_I + k(W_Sv + W_Iv), n = N/N* and r = R/R*.
+
+- **(b)** V = c₀V_c + c₁(n−1)² + c₂(r−1)² + c₃(r−1)(n−1) + c₄W(r). This is the Theorem 5 family plus α W_R, judged against the exact V'.
+  - Passes 12 independent adversarial searches at failing point 1 (1.37e-4, 4.99, 0.187, 1.91).
+  - Passes 12 searches at failing point 3 (8.0e-4, 42.8, 0.094, 10.4), where the 41-term dictionary had failed.
+  - At failing point 2 it passes the learning loop, but one of 12 searches finds a small violation.
+- **(a)** Replacing W(r) by W(n) also passes the loop at point 1. Its V' contains −λ(μ_h W² + δ W Z)/N, which is the Theorem 5 structure weighted by 1/N. One of 12 searches still finds a violation.
+- **Malaria with δ = 1e-3:** only the full 41-term dictionary succeeds so far.
+
+**Conclusion.** The small-ε corner needs the exact coupling between I and S, not a new kind of term. A rigorous proof needs a certificate over all four state variables (S, I, R, I_v).

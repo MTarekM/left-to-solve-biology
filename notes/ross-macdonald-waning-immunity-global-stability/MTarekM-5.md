@@ -160,3 +160,17 @@ I built a rigorous 4-D certifier (`c4/cert4d.py`):
 **So the claims above that these functions "pass 12 adversarial searches" were wrong.** At failing point 1 there is currently no Lyapunov function, learned or analytic, that is valid on the whole feasible region. Global stability there is supported only by simulation. Any future learning loop should use the rigorous certifier as its oracle.
 
 The other learned results (failing points 2 and 3, and malaria with δ = 1e-3) used the same flawed sampling. They should be treated as unverified.
+
+## Update: certifier in the loop
+**A sharper certifier.** `c4/cert4d.py` now also evaluates V' in structured form and keeps the better of the two bounds:
+
+    −V'_c = G̃ + (v−1)²/w + εσ(s−1)²/s − ωρ(s−1)(r−1)/s,  plus products such as (n−1)ṅ.
+
+Every factor is monotone on a log-box, which removes the cancellations that defeated the monomial form at high infection.
+
+**The loop.** `c4/oracle_loop.py` alternates three steps: fit family (b) by LP, certify, and feed the open boxes back as samples.
+
+- It exposed real violations that sampling had missed: near E* (V' ≈ +3e-5) and near the boundary (V' ≈ +8e-4).
+- After 14 rounds the LP margin was stuck at about 1e-4, about 2.6e5 boxes stayed open, and dense sampling inside them still found V' ≈ +9e-5.
+
+Family (b) appears to be infeasible, or only barely feasible, at this point. This is evidence, not a proof of impossibility.

@@ -203,3 +203,19 @@ Near E*, it applies Weyl's test to the interval Hessian of V' over the hull of t
 
 - The basin is not global: V < 3.28 forces n ≲ 3.3, while N can reach 445·N*.
 - Weyl's test uses a floating-point eigenvalue with a 1e-9 relative safety margin.
+
+## Update: pipeline at other points; towards global stability
+**Two more points certified on D₁₀** with the oracle pipeline (`c4/oracle3.py`), i.e. V' < 0 on D₁₀ except at E*:
+
+- **Failing point 3** (8.0e-4, 42.8, 0.094, 10.4): no refinement rounds needed. Weight 0.98 on (n−1)², and c₁ = 0.02.
+- **Realistic malaria with δ = 1e-3**, which Theorem 5 had left undecided: two rounds, with the floor on the W(r) weight lowered to 1e-4.
+
+Since c₁ is small at both, the basin obtained from the face bound is modest, even though V' < 0 on all of D₁₀.
+
+**A false impossibility certificate, caught.** At failing point 3 an apparent Gordan certificate used one sample with I_v > N_v. With feasible samples only, no certificate exists there or at the malaria point.
+
+**Towards global stability.** One fixed V with V' < 0 on D_L for every L would give global stability.
+
+- At failing point 1 the weights are stable across D₃, D₆ and D₁₀, and a fresh rerun on D₁₀ reproduces them: (0.366, 0.612, 0.010, 0.001, 0.011).
+- On D₂₀ the first round finds V' ≈ +3e-5 in the corner i, v → 0, r ≈ 1e-4, s ≈ 0.3, next to the disease-free boundary.
+- The next step is a limit analysis of the boundary faces and corners.

@@ -28,7 +28,8 @@ at rate $r_2>0$ and infected hosts may die from the disease at rate $\delta\ge0$
 an open problem. We obtain the following results.
 \begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=0pt]
 \item Local asymptotic stability of $E^*$ for all parameters. The proof is an algebraic certificate: the Hurwitz
-  determinant expands into $1053$ monomials with positive coefficients, and part of it is formalised in Lean~4.
+  determinant expands into $1053$ monomials with positive coefficients, and part of it is formalised in Lean~4,
+  together with the algebraic cores of the global results.
 \item For $\delta=0$:
   \begin{itemize}[leftmargin=1.5em,itemsep=0pt]
   \item an exact formula for $\dot V$ for the classical Lyapunov function with added recovered-class terms;
@@ -130,6 +131,21 @@ inequalities, including the $414$-term identity for $H$, are also proved in Lean
 ones. The link to the Jacobian and the Routh--Hurwitz theorem itself are not formalised.
 \end{remark}
 
+\begin{remark}[what is formalised in Lean]\label{rem:lean}
+The file \texttt{lean/RMGlobal.lean} (Lean~4.33/Mathlib) checks the following, with no \texttt{sorry} and only the
+axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}:
+\begin{itemize}[itemsep=0pt]
+\item three-term AM--GM and the bound $\widetilde G\ge g(u)$;
+\item Lemma~A of Theorem~\ref{thm:global};
+\item $\omega\rho<1$;
+\item the bound $|W_\eta'(r)|\le1+1/\eta$ for $r\ge0$;
+\item the exact row-sum formulas of Theorem~\ref{thm:lm}, and their uniform negativity under its hypotheses;
+\item the exact identity for $-\dot V$ behind Theorem~\ref{thm:delta}.
+\end{itemize}
+Not formalised: LaSalle's invariance principle and the Li--Muldowney theorem (neither is in Mathlib), the formula for
+the second additive compound, and the interval-arithmetic certificates.
+\end{remark}
+
 \section{The case $\delta=0$: Lyapunov functions}
 
 Take the limiting system with $N=\Lambda_h/\mu_h$ and $S=N-I-R$. Set $k=\beta_vI_v^*S^*/(\beta_hS_v^*I^*)$ and
@@ -223,6 +239,14 @@ $P_fP^{-1}+PJ^{[2]}P^{-1}$ are exactly
 Each is bounded above by a negative constant. The other hypotheses of \cite{lm} (a compact absorbing set and a unique
 interior equilibrium) follow from uniform persistence.
 \end{proof}
+
+\begin{remark}[relation to earlier work]
+Tumwiine, Mugisha and Luboobi \cite{tml} applied the compound-matrix approach to a malaria model with temporary
+immunity, but with \emph{standard} incidence $abS_HI_V/N_H$ and under additional conditions that make the reduced
+system competitive. Theorem~\ref{thm:lm} concerns the mass-action model of \cite{dj}, with a different weight and an
+explicit, checkable condition. The method itself is standard; the contribution is the specific weight and the
+resulting condition.
+\end{remark}
 
 The two methods complement each other. Theorem~\ref{thm:lm} fails only when immunity lasts long relative to recovery
 ($r_1\gg\mu_h+r_2$). That is exactly where the Lyapunov conditions are strongest, since $r_2\to0$ gives the SIR case.
@@ -370,6 +394,8 @@ learned Lyapunov functions and an invalid impossibility certificate, are reporte
   \emph{Math.\ Med.\ Biol.} 21 (2004) 75--83.
 \bibitem{or} S.~M.~O'Regan, T.~C.~Kelly, A.~Korobeinikov, M.~J.~A.~O'Callaghan, A.~V.~Pokrovskii, Lyapunov functions for
   SIR and SIRS epidemic models, \emph{Appl.\ Math.\ Lett.} 23 (2010) 446--448.
+\bibitem{tml} J.~Tumwiine, J.~Y.~T.~Mugisha, L.~S.~Luboobi, A mathematical model for the dynamics of malaria in a human
+  host and mosquito vector with temporary immunity, \emph{Appl.\ Math.\ Comput.} 189 (2007) 1953--1965.
 \bibitem{lm} M.~Y.~Li, J.~S.~Muldowney, A geometric approach to global-stability problems, \emph{SIAM J.\ Math.\ Anal.}
   27 (1996) 1070--1083.
 \bibitem{ts} H.~R.~Thieme, Convergence results and a Poincaré--Bendixson trichotomy for asymptotically autonomous

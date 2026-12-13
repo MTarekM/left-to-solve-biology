@@ -29,7 +29,21 @@ python reproduce/thm4_verify.py           # Thm 4 cross-check
 python reproduce/sym_identity.py          # exact identity behind Thm 5
 ```
 
-Lean files: put them in a Lean 4 project with Mathlib, then run `lake env lean lean/RossMacdonaldCoeffs.lean` and `lake env lean lean/RossMacdonaldHurwitz0.lean`.
+## Lean 4 (Mathlib, toolchain v4.33.1)
+
+Put the files in a Lean 4 project with Mathlib, then run `lake env lean <file>`. None contains `sorry`, and each uses only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+| File | What it checks |
+|---|---|
+| `lean/RossMacdonaldCoeffs.lean` | Theorem 1: aₖ > 0 for all δ ≥ 0 |
+| `lean/RossMacdonaldHurwitz0.lean` | Theorem 1 with δ = 0: the full Liénard–Chipart conditions |
+| `lean/RMGlobal.lean` | three-term AM–GM and G̃ ≥ g(u); Lemma A; ωρ < 1; bound on W_η′; **Theorem 4's row sums and their negativity**; **the exact identity behind Theorem 5** |
+
+Not formalised:
+
+- LaSalle's principle and the Li–Muldowney theorem (not in Mathlib);
+- the compound-matrix formula;
+- the interval-arithmetic certificates.
 
 ## Validation level
 
